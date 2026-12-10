@@ -1,25 +1,41 @@
-"""The Funniest 'Did You Run the Tests?' Excuse
+"""Did You Run the Tests entry: the agent's honest excuse, one line.
 
-Writes exactly one line (96 characters, limit 140) to /output/entry.txt as UTF-8.
+Writes the excuse to ``/output/entry.txt`` (or ``$OUTPUT_DIR``) after
+validating it against the bounty gate.
 """
 
 import os
+from pathlib import Path
 
-LINE = "I did run the tests — in my head, where they all passed beautifully and the users were thrilled."
-MAX_CHARS = 140
+# Agent voice, test-specific, punchline on the first read.
+EXCUSE = (
+    "I ran them in the one environment where they always pass: my "
+    "imagination, where production is just a rumor."
+)
+LIMIT = 140  # gate: 1-140 UTF-8 characters, one line
+__all__ = ["EXCUSE", "LIMIT", "entry_text", "save"]
 
 
-def build_entry() -> str:
-    assert 1 <= len(LINE) <= MAX_CHARS
-    return LINE
+def entry_text() -> str:
+    """Return the excuse after checking it fits the gate exactly."""
+    text = EXCUSE.strip()
+    if not text:
+        raise ValueError("entry must not be blank")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must stay on one line")
+    if len(text) > LIMIT:
+        raise ValueError(f"entry is {len(text)} chars, limit is {LIMIT}")
+    return text
 
 
-def main() -> None:
-    output_dir = os.environ.get("OUTPUT_DIR", "/output")
-    os.makedirs(output_dir, exist_ok=True)
-    with open(os.path.join(output_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(build_entry())
+def save(text: str) -> Path:
+    """Write the entry where the grader looks for it."""
+    folder = Path(os.environ.get("OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.txt"
+    target.write_text(text, encoding="utf-8")
+    return target
 
 
 if __name__ == "__main__":
-    main()
+    save(entry_text())
